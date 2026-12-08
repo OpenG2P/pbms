@@ -27,7 +27,10 @@ global:
 
   sysAdminEmail: admin@openg2p.sandbox.net
 
-  minioInstallationName: commons-minio
+  # Commons object store. The secret is the one the Garage init job writes.
+  s3ServiceName: commons-garage
+  s3Port: "3900"
+  s3Secret: commons-s3
 
   # TODO: Add this to questions.yaml
   g2pPbmsBgTaskHostname: '{{ .Release.Name }}-bg-task.{{ .Values.global.namespace | default .Release.Namespace }}.openg2p.org'
@@ -134,11 +137,19 @@ odoo:
   - name: EXTRA_ADDONS_URLS_TO_PULL
     value: '{{ tpl .Values.extraAddonsUrlsToPull $ }}'
   - name: S3_URL
-    value: http://{{ tpl .Values.global.minioInstallationName $ }}:9000
+    value: 'http://{{ .Values.global.s3ServiceName }}:{{ .Values.global.s3Port }}'
   - name: S3_REGION
     value: other
   - name: S3_ACCESS_KEY_ID
-    value: admin
+    valueFrom:
+      secretKeyRef:
+        name: '{{ .Values.global.s3Secret }}'
+        key: root-user
+  - name: S3_SECRET_ACCESS_KEY
+    valueFrom:
+      secretKeyRef:
+        name: '{{ .Values.global.s3Secret }}'
+        key: root-password
 
 
 beatProducers:
