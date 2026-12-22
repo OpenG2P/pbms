@@ -6,8 +6,6 @@ import requests
 from openg2p_bg_task_models.schemas import Disbursement
 from openg2p_fastapi_common.crypto import CryptoFactory
 from openg2p_fastapi_common.schemas import G2PRequestHeader
-
-from ..config import Settings
 from openg2p_g2p_bridge_models.schemas import (
     DisbursementEnvelopeRequest,
     DisbursementEnvelopeRequestBody,
@@ -58,7 +56,7 @@ class G2PBridgeDisbursementHelper:
         try:
             jwt_token = asyncio.run(
                 self._crypto_helper.create_jwt_token(
-                    payload=disbursement_envelope_request_json, 
+                    payload=disbursement_envelope_request_json,
                     include_payload=False,
                 )
             )
