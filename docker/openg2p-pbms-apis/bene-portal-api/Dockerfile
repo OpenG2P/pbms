@@ -2,18 +2,19 @@ FROM python:3.12.11-alpine3.22
 
 # External OpenG2P library refs (not part of this repo). Override via build-arg /
 # workflow input. The beneficiary portal API is installed from local source.
-ARG FASTAPI_COMMON_REF=develop
+ARG FASTAPI_COMMON_REF=1.4.0
+# iam-core replaces the auth packages that left openg2p-fastapi-common.
+ARG IAM_CORE_REF=1.5.0
 
 RUN apk add --no-cache --virtual .build-deps gcc libc-dev linux-headers make \
  && apk add --no-cache bash git gettext libpq-dev libmagic
 
 WORKDIR /app
 
-# External libs (openg2p-fastapi-common family)
+# External libs. Beneficiary token checks use iam-core.
 RUN pip install --no-cache-dir \
         "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-common" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth-models" \
+        "git+https://github.com/openg2p/iam.git@${IAM_CORE_REF}#subdirectory=iam-core" \
  && pip install --no-cache-dir jinja2
 
 # Local source: PBMS + bg-task models and the beneficiary portal API.

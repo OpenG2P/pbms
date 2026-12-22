@@ -1,4 +1,4 @@
-from openg2p_fastapi_auth.config import Settings as BaseSettings
+from iam_core.user_auth.config import Settings as BaseSettings
 from pydantic_settings import SettingsConfigDict
 
 from . import __version__
@@ -17,6 +17,9 @@ class Settings(BaseSettings):
         ***********************************
         """
     openapi_version: str = __version__
+
+    # IAM authentication. Token checks resolve the issuer through this API.
+    auth_provider_api_url: str | None = None
 
     # PBMS Database
     db_username_pbms: str = "postgres"

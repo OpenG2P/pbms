@@ -97,17 +97,10 @@ questions:
   label: Enable Bene Portal API
   group: Portal API Settings
 
-- variable: benePortalApi.envVars.COMMON_AUTH_DEFAULT_ISSUERS
-  description: Default list of OIDC issuers for Bene Portal API
+- variable: global.iamServiceUrl
+  description: IAM API used by the Bene Portal API to resolve token issuers
   type: string
-  label: Bene Portal API Default Issuers
-  group: Portal API Settings
-  show_if: "benePortalApi.enabled=true"
-
-- variable: benePortalApi.envVars.COMMON_AUTH_DEFAULT_JWKS_URLS
-  description: Default list of JWKS URLs for Bene Portal API
-  type: string
-  label: Bene Portal API Default JWKS URLs
+  label: IAM Service URL
   group: Portal API Settings
   show_if: "benePortalApi.enabled=true"
 
