@@ -26,38 +26,15 @@
                             <field name="g2p_document_store" />
                         </setting>
                     </block>
-                    <block title="Keymanager Configuration">
-                        <setting string="Keymanager Active?" help="Toggle Keymanager ON/OFF (Default OFF)">
-                            <field name="keymanager_toggle"/>
+                    <block title="Partner Signing">
+                        <setting string="Partner ID" help="sender_id on signed partner requests. Partner Management stores this partner as PARTNER_PBMS.">
+                            <field name="partner_id"/>
                         </setting>
-                        <setting string="Keymanager API Base URL" help="Base URL for the Keymanager API (e.g., https://keymanager.example.com)">
-                            <field name="keymanager_api_base_url"/>
+                        <setting string="Signing Key Path" help="Filesystem path of the PBMS PKCS#12 (.p12) key. The environment variable CRYPTO_SIGNING_KEY_PATH takes precedence.">
+                            <field name="signing_key_path"/>
                         </setting>
-                        <setting string="Keymanager API Timeout" help="Timeout in seconds for Keymanager API requests">
-                            <field name="keymanager_api_timeout"/>
-                        </setting>
-                        <setting string="Keymanager Sign Application ID" help="Application ID for Keymanager signing operations">
-                            <field name="keymanager_sign_application_id"/>
-                        </setting>
-                        <setting string="Keymanager Sign Reference ID" help="Reference ID for Keymanager signing operations">
-                            <field name="keymanager_sign_reference_id"/>
-                        </setting>
-                    </block>
-                    <block title="Keycloak Configuration (used for client authentication in Keymanager Communication)">
-                        <setting string="Keymanager Auth Active?" help="Toggle Keymanager Auth ON/OFF (Default OFF)">
-                            <field name="keycloak_toggle"/>
-                        </setting>
-                        <setting string="Keycloak Auth URL" help="URL for Keycloak authentication endpoint">
-                            <field name="keycloak_auth_url"/>
-                        </setting>
-                        <setting string="Keycloak Auth Client ID" help="Client ID for Keycloak authentication">
-                            <field name="keycloak_auth_client_id"/>
-                        </setting>
-                        <setting string="Keycloak Auth Client Secret" help="Client Secret for Keycloak authentication">
-                            <field name="keycloak_auth_client_secret"/>
-                        </setting>
-                        <setting string="Keycloak Auth Grant Type" help="Grant type for Keycloak authentication (e.g., client_credentials)">
-                            <field name="keycloak_auth_grant_type"/>
+                        <setting string="Signing Key Password" help="Password for the PBMS PKCS#12 key. The environment variable CRYPTO_SIGNING_KEY_PASSWORD takes precedence.">
+                            <field name="signing_key_password" password="True"/>
                         </setting>
                     </block>
                 </app>

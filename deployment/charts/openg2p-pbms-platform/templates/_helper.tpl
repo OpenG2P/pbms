@@ -77,6 +77,27 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+Mount the PBMS PKCS#12 signing key when signing is enabled.
+*/}}
+{{- define "pbms.signing.volumeMounts" -}}
+{{- if .Values.signingKey.enabled }}
+volumeMounts:
+  - name: pbms-signing
+    mountPath: {{ .Values.signingKey.mountPath }}
+    readOnly: true
+{{- end }}
+{{- end }}
+
+{{- define "pbms.signing.volumes" -}}
+{{- if .Values.signingKey.enabled }}
+volumes:
+  - name: pbms-signing
+    secret:
+      secretName: {{ .Values.signingKey.secretName }}
+{{- end }}
+{{- end }}
+
+{{/*
 Render Env values section
 */}}
 {{- define "pbms.baseEnvVars" -}}

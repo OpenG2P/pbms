@@ -84,6 +84,14 @@ questions:
   group: Background Task Settings
   show_if: "celeryWorkers.enabled=true"
 
+# Partner signatures
+- variable: global.pbmsCryptoBackend
+  description: "partner-mgmt signs with the PBMS PKCS#12 key and verifies partner signatures with keys from Partner Management."
+  type: string
+  default: partner-mgmt
+  label: Crypto Backend
+  group: Partner Signatures
+
 # Portal API Settings
 - variable: staffPortalApi.enabled
   description: Enable Staff Portal API component

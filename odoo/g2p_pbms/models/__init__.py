@@ -4,7 +4,7 @@ from .workflow import (
     G2PWorkflowStageHistory,
     G2PWorkflowPendingStage,
 )
-from .keymanager import KeymanagerProvider
+from .partner_signing import G2PPartnerCryptoHelper
 from .benefit_codes import (
     G2PBenefitCodes,
     G2PProgramBenefitCodes,

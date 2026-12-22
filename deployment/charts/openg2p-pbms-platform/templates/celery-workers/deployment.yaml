@@ -68,6 +68,7 @@ spec:
           securityContext: {{- include "common.tplvalues.render" (dict "value" (omit .containerSecurityContext "enabled") "context" $) | nindent 12 }}
           {{- end }}
           env: {{- include "pbms.celery-workers.envVars" $ | indent 12 }}
+          {{- include "pbms.signing.volumeMounts" $ | nindent 10 }}
           {{- if .resources }}
           resources: {{- include "common.tplvalues.render" (dict "value" .resources "context" $) | nindent 12 }}
           {{- end }}
@@ -83,5 +84,6 @@ spec:
         {{- if .sidecars }}
         {{- include "common.tplvalues.render" ( dict "value" .sidecars "context" $) | nindent 8 }}
         {{- end }}
+      {{- include "pbms.signing.volumes" $ | nindent 6 }}
 {{- end }}
 {{- end }}

@@ -394,7 +394,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
     def get_beneficiaries(self, wizard_id, page, page_size, odoo_domain):
         wizard = self.sudo().browse(wizard_id)
         api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.staff_portal_api_url')
-        sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+        sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
         if not api_url:
             _logger.error("API URL not set in environment")
@@ -423,7 +423,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
         )
         payload = payload.model_dump(mode="json")
 
-        jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+        jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
         headers = {
             "content-type": "application/json",
             "Signature": jwt_token
@@ -456,7 +456,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             if not wizard.beneficiary_list_uuid:
                 continue
             api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.staff_portal_api_url')
-            sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+            sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
             if not api_url:
                 _logger.error("API_URL not set in environment")
@@ -479,7 +479,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             payload = payload.model_dump(mode="json")
 
             try:
-                jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+                jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
                 headers = {
                     "content-type": "application/json",
                     "Signature": jwt_token
@@ -566,7 +566,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             if (wizard.list_stage or '').lower() != 'disbursement' or not wizard.beneficiary_list_uuid:
                 continue
             api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.staff_portal_api_url')
-            sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+            sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
             if not api_url:
                 _logger.error("API_URL not set in environment")
@@ -588,7 +588,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             )
             payload = payload.model_dump(mode="json")
 
-            jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+            jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
             headers = {
                 "content-type": "application/json",
                 "Signature": jwt_token
@@ -626,7 +626,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             if (wizard.list_stage or '').lower() != 'disbursement' or not wizard.beneficiary_list_uuid:
                 continue
             api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.staff_portal_api_url')
-            sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+            sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
             if not api_url:
                 _logger.error("API_URL not set in environment")
@@ -648,7 +648,7 @@ class G2PBGTaskSummaryWizard(models.TransientModel):
             )
             payload = payload.model_dump(mode="json")
 
-            jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+            jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
             headers = {
                 "content-type": "application/json",
                 "Signature": jwt_token
@@ -925,7 +925,7 @@ class G2PAPIDisbursementEnvelopeLine(models.TransientModel):
         self.ensure_one()
         try:
             api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.g2p_bridge_api_url')
-            sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+            sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
             if not api_url:
                 _logger.error("Bridge API URL not set in environment")
@@ -959,7 +959,7 @@ class G2PAPIDisbursementEnvelopeLine(models.TransientModel):
             )
             payload = payload.model_dump(mode="json")
 
-            jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+            jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
             headers = {
                 "Accept": "application/json",
                 "Content-Type": "application/json",
@@ -1120,7 +1120,7 @@ class G2PAPIDisbursementBatchLine(models.TransientModel):
         self.ensure_one()
         try:
             api_url = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.g2p_bridge_api_url')
-            sender_id = self.env['ir.config_parameter'].sudo().get_param('g2p_pbms.keymanager_sign_application_id')
+            sender_id = self.env['g2p.partner.crypto.helper'].partner_id()
 
             if not api_url:
                 _logger.error("Bridge API URL not set in environment")
@@ -1154,7 +1154,7 @@ class G2PAPIDisbursementBatchLine(models.TransientModel):
             )
             payload = payload.model_dump(mode="json")
 
-            jwt_token = self.env['keymanager.provider'].jwt_sign_keymanager(json.dumps(payload, indent=None, separators=(",", ":"), sort_keys=True))
+            jwt_token = self.env['g2p.partner.crypto.helper'].create_jwt_token(payload)
             headers = {
                 "Accept": "application/json",
                 "Content-Type": "application/json",

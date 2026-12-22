@@ -8,7 +8,9 @@ _config = Settings.get_config()
 _logger = logging.getLogger(_config.logging_default_logger_name)
 
 from celery import Celery
+from openg2p_bg_task_registry_adapters.partner_crypto_helper import PartnerCryptoHelper
 from openg2p_fastapi_common.app import Initializer as BaseInitializer
+from openg2p_fastapi_common.crypto import CryptoFactory
 from openg2p_fastapi_common.exception import BaseExceptionHandler
 from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -20,6 +22,10 @@ class Initializer(BaseInitializer):
         super().init_logger()
         super().init_app()
         BaseExceptionHandler()
+        # Sign Bridge and DCI requests with the local key. Verify DCI responses
+        # with partner keys from Partner Management.
+        CryptoFactory.get()
+        PartnerCryptoHelper()
 
 
 def construct_db_datasource(
