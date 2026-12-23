@@ -3,7 +3,7 @@ FROM python:3.12.11-alpine3.22
 # External OpenG2P library refs (not part of this repo). Override via build-arg /
 # workflow input. The staff portal API is installed from local source.
 # pbms-connectors installs registry-adapters on top of this image.
-ARG FASTAPI_COMMON_REF=develop
+ARG FASTAPI_COMMON_REF=1.4.0
 
 RUN apk add --no-cache --virtual .build-deps gcc libc-dev linux-headers make \
  && apk add --no-cache bash git gettext libpq-dev libmagic
@@ -13,8 +13,6 @@ WORKDIR /app
 # External libs (openg2p-fastapi-common family)
 RUN pip install --no-cache-dir \
         "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-common" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth-models" \
  && pip install --no-cache-dir jinja2
 
 # Local source: PBMS + bg-task models and the staff portal API.

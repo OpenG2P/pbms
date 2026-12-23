@@ -1,9 +1,8 @@
 import logging
-from typing import Annotated
 
-from fastapi import Depends
-from openg2p_fastapi_auth.auth import AuthFactory
-from openg2p_fastapi_auth_models.schemas import AuthCredentials
+from fastapi import Request
+from iam_core.user_auth.decorators import requires_auth
+from iam_core.user_auth.helpers.auth_user_helper import auth_from_request
 from openg2p_fastapi_common.controller import BaseController
 from openg2p_pbms_models.errors import PBMSException
 from openg2p_pbms_models.schemas import (
@@ -17,6 +16,16 @@ from ..services import BenefitProgramService
 
 _config = Settings.get_config()
 _logger = logging.getLogger(_config.logging_default_logger_name)
+
+
+def _beneficiary_id(request: Request) -> str:
+    auth = auth_from_request(request)
+    if not auth.sub:
+        _logger.error("Authentication credentials are missing")
+        raise PBMSException(
+            code="AUTH001", message="Authentication credentials are missing"
+        )
+    return auth.sub
 
 
 class BenefitProgramController(BaseController):
@@ -46,20 +55,15 @@ class BenefitProgramController(BaseController):
             methods=["POST"],
         )
 
+    @requires_auth
     async def get_my_programs(
         self,
         benefit_program_request: BenefitProgramRequest,
-        auth_credentials: Annotated[AuthCredentials, Depends(AuthFactory())],
+        request: Request,
     ) -> BenefitProgramResponse:
         _logger.debug("Get My Programs Request: %s", benefit_program_request)
         try:
-            _logger.info("Authenticated Beneficiary ID: %s", auth_credentials)
-            if not auth_credentials:
-                _logger.error("Authentication credentials are missing")
-                raise PBMSException(
-                    code="AUTH001", message="Authentication credentials are missing"
-                )
-            beneficiary_id = auth_credentials.sub
+            beneficiary_id = _beneficiary_id(request)
             _logger.info("Fetching programs for Beneficiary ID: %s", beneficiary_id)
             benefit_programs_response: BenefitProgramResponse = (
                 await self.benefit_programs_service.get_my_programs(
@@ -75,20 +79,15 @@ class BenefitProgramController(BaseController):
             )
             return error_response
 
+    @requires_auth
     async def get_all_programs(
         self,
         benefit_program_request: BenefitProgramRequest,
-        auth_credentials: Annotated[AuthCredentials, Depends(AuthFactory())],
+        request: Request,
     ) -> BenefitProgramResponse:
         _logger.debug("Get All Programs Request: %s", benefit_program_request)
         try:
-            _logger.info("Authenticated Beneficiary ID: %s", auth_credentials)
-            if not auth_credentials:
-                _logger.error("Authentication credentials are missing")
-                raise PBMSException(
-                    code="AUTH001", message="Authentication credentials are missing"
-                )
-            beneficiary_id = auth_credentials.sub
+            beneficiary_id = _beneficiary_id(request)
             _logger.info("Fetching all programs for Beneficiary ID: %s", beneficiary_id)
             benefit_programs_response: BenefitProgramResponse = (
                 await self.benefit_programs_service.get_all_programs(
@@ -104,20 +103,15 @@ class BenefitProgramController(BaseController):
             )
             return error_response
 
+    @requires_auth
     async def get_program(
         self,
         benefit_program_request: BenefitProgramRequest,
-        auth_credentials: Annotated[AuthCredentials, Depends(AuthFactory())],
+        request: Request,
     ) -> BenefitProgramDetailResponse:
         _logger.debug("Get Program Request: %s", benefit_program_request)
         try:
-            _logger.info("Authenticated Beneficiary ID: %s", auth_credentials)
-            if not auth_credentials:
-                _logger.error("Authentication credentials are missing")
-                raise PBMSException(
-                    code="AUTH001", message="Authentication credentials are missing"
-                )
-            beneficiary_id = auth_credentials.sub
+            beneficiary_id = _beneficiary_id(request)
             _logger.info(
                 "Fetching program detail for Beneficiary ID: %s", beneficiary_id
             )

@@ -84,6 +84,14 @@ questions:
   group: Background Task Settings
   show_if: "celeryWorkers.enabled=true"
 
+# Partner signatures
+- variable: global.pbmsCryptoBackend
+  description: "partner-mgmt signs with the PBMS PKCS#12 key and verifies partner signatures with keys from Partner Management."
+  type: string
+  default: partner-mgmt
+  label: Crypto Backend
+  group: Partner Signatures
+
 # Portal API Settings
 - variable: staffPortalApi.enabled
   description: Enable Staff Portal API component
@@ -97,17 +105,10 @@ questions:
   label: Enable Bene Portal API
   group: Portal API Settings
 
-- variable: benePortalApi.envVars.COMMON_AUTH_DEFAULT_ISSUERS
-  description: Default list of OIDC issuers for Bene Portal API
+- variable: global.iamServiceUrl
+  description: IAM API used by the Bene Portal API to resolve token issuers
   type: string
-  label: Bene Portal API Default Issuers
-  group: Portal API Settings
-  show_if: "benePortalApi.enabled=true"
-
-- variable: benePortalApi.envVars.COMMON_AUTH_DEFAULT_JWKS_URLS
-  description: Default list of JWKS URLs for Bene Portal API
-  type: string
-  label: Bene Portal API Default JWKS URLs
+  label: IAM Service URL
   group: Portal API Settings
   show_if: "benePortalApi.enabled=true"
 

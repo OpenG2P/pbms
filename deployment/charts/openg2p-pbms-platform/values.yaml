@@ -10,6 +10,8 @@ global:
   keycloakBaseUrl: 'https://keycloak.{{ .Values.global.namespace | default .Release.Namespace }}.openg2p.org'
   keycloakRealm: staff
   keycloakIssuerUrl: '{{ tpl .Values.global.keycloakBaseUrl $ }}/realms/{{ tpl .Values.global.keycloakRealm $ }}'
+  # IAM login-provider lookup used by the beneficiary portal API.
+  iamServiceUrl: 'http://commons-services-iam-staff-portal-api'
 
   postgresqlHost: commons-postgresql
 
@@ -38,14 +40,31 @@ global:
   g2pPbmsBgTaskClientId: 'openg2p-pbms-bg-task-{{ tpl .Release.Namespace $ }}'
   g2pPbmsBgTaskClientSecret: ''
 
-  # Internal service name of Keymanager
-  keymanagerInstallationName: commons-keymanager
-  keymanagerBaseUrl: http://commons-keymanager
-  keymanagerAuthEnabled: 'false'
-  keymanagerG2pPbmsBgTaskAppId: OPENG2P_G2P_PBMS_BG_TASK
+  # Partner Management partner-api. PBMS fetches partner public keys here.
+  partnerMgmtApiUrl: http://commons-services-pm-partner-api
+  # partner-mgmt: sign with the local PKCS#12 key, verify with Partner Management.
+  pbmsCryptoBackend: partner-mgmt
 
   # Default name of Redis that is installed with this chart
   redisInstallationName: '{{ .Release.Name }}-redis-master'
+
+# PBMS signing key (.p12). Partners sign locally; Partner Management stores
+# the public key as PARTNER_PBMS. The bundled demo key is for testing only.
+signingKey:
+  enabled: true
+  # demo: bundled test key. existing: a Secret you created. inline: chart
+  # creates the Secret from p12Base64 and password.
+  mode: demo
+  demoPassword: openg2p
+  p12Base64: ""
+  password: ""
+  secretName: pbms-signing
+  secretKey: pbms.p12
+  mountPath: /opt/pbms/signing
+  passwordSecretKey: password
+  partnerId: PBMS
+  signingAlgorithm: RS256
+  verifyAlgorithms: EdDSA,ES256,RS256
 
 # Admin (Odoo) ingress hostname. Derived from the install namespace by default;
 # override in the Rancher form or set global.namespace to change the segment.
@@ -150,6 +169,30 @@ odoo:
       secretKeyRef:
         name: '{{ .Values.global.s3Secret }}'
         key: root-password
+  # Literals: the Odoo subchart renders these with its own values, which do
+  # not include the parent signingKey block. Keep them aligned with signingKey.
+  - name: PBMS_PARTNER_ID
+    value: PBMS
+  - name: CRYPTO_BACKEND
+    value: local
+  - name: CRYPTO_SIGNING_KEY_PATH
+    value: /opt/pbms/signing/pbms.p12
+  - name: CRYPTO_SIGNING_ALGORITHM
+    value: RS256
+  - name: CRYPTO_SIGNING_KEY_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: pbms-signing
+        key: password
+
+  extraVolumes:
+    - name: pbms-signing
+      secret:
+        secretName: pbms-signing
+  extraVolumeMounts:
+    - name: pbms-signing
+      mountPath: /opt/pbms/signing
+      readOnly: true
 
 
 beatProducers:
@@ -310,8 +353,6 @@ celeryWorkers:
   enabled: true
   nameOverride: celery-worker
 
-  keymanagerInstallationName: '{{ tpl .Values.global.keymanagerInstallationName $ }}'
-
   podLabels: {}
   commonLabels: {}
   commonAnnotations: {}
@@ -388,14 +429,12 @@ celeryWorkers:
     BG_TASK_CELERY_WORKERS_DB_DBNAME_ASYNC: '{{ tpl .Values.global.pbmsBgTaskDB $ }}'
     BG_TASK_CELERY_WORKERS_DB_USERNAME_ASYNC: '{{ tpl .Values.global.pbmsBgTaskDBUser $ }}'
 
-    BG_TASK_CELERY_WORKERS_SIGN_KEY_KEYMANAGER_APP_ID: "PBMS"
-    BG_TASK_CELERY_WORKERS_SIGN_KEY_KEYMANAGER_REF_ID: ""
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_API_TIMEOUT: 10
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_API_BASE_URL: '{{ tpl .Values.global.keymanagerBaseUrl $ }}'
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_AUTH_ENABLED: '{{ tpl .Values.global.keymanagerAuthEnabled $ }}'
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_AUTH_URL: ""
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_AUTH_CLIENT_ID: "openg2p-pbms-dev"
-    BG_TASK_CELERY_WORKERS_KEYMANAGER_AUTH_CLIENT_SECRET: ""
+    BG_TASK_CELERY_WORKERS_PARTNER_ID: '{{ .Values.signingKey.partnerId }}'
+    BG_TASK_CELERY_WORKERS_CRYPTO_BACKEND: '{{ .Values.global.pbmsCryptoBackend }}'
+    BG_TASK_CELERY_WORKERS_CRYPTO_SIGNING_KEY_PATH: '{{ .Values.signingKey.mountPath }}/{{ .Values.signingKey.secretKey }}'
+    BG_TASK_CELERY_WORKERS_CRYPTO_SIGNING_ALGORITHM: '{{ .Values.signingKey.signingAlgorithm }}'
+    BG_TASK_CELERY_WORKERS_CRYPTO_ALLOWED_ALGORITHMS: '{{ .Values.signingKey.verifyAlgorithms }}'
+    BG_TASK_CELERY_WORKERS_PARTNER_MGMT_API_URL: '{{ tpl .Values.global.partnerMgmtApiUrl $ }}'
 
   envVarsFrom:
     BG_TASK_CELERY_WORKERS_DB_PASSWORD:
@@ -410,6 +449,10 @@ celeryWorkers:
       secretKeyRef:
         name: '{{ tpl .Values.global.pbmsDBSecret $ }}'
         key: '{{ tpl .Values.global.pbmsDBUserPasswordKey $ }}'
+    BG_TASK_CELERY_WORKERS_CRYPTO_SIGNING_KEY_PASSWORD:
+      secretKeyRef:
+        name: '{{ .Values.signingKey.secretName }}'
+        key: '{{ .Values.signingKey.passwordSecretKey }}'
 
   resources: {}
 
@@ -471,8 +514,6 @@ staffPortalApi:
   nameOverride: staff-portal-api
   hostname: 'staff-{{ tpl .Values.global.g2pPbmsBgTaskHostname $ }}'
 
-  keymanagerInstallationName: '{{ tpl .Values.global.keymanagerInstallationName $ }}'
-
   podLabels: {}
   commonLabels: {}
   commonAnnotations: {}
@@ -526,11 +567,22 @@ staffPortalApi:
     STAFF_PORTAL_API_DB_DBNAME: '{{ tpl .Values.global.pbmsBgTaskDB $ }}'
     STAFF_PORTAL_API_DB_USERNAME: '{{ tpl .Values.global.pbmsBgTaskDBUser $ }}'
 
+    STAFF_PORTAL_API_PARTNER_ID: '{{ .Values.signingKey.partnerId }}'
+    STAFF_PORTAL_API_CRYPTO_BACKEND: '{{ .Values.global.pbmsCryptoBackend }}'
+    STAFF_PORTAL_API_CRYPTO_SIGNING_KEY_PATH: '{{ .Values.signingKey.mountPath }}/{{ .Values.signingKey.secretKey }}'
+    STAFF_PORTAL_API_CRYPTO_SIGNING_ALGORITHM: '{{ .Values.signingKey.signingAlgorithm }}'
+    STAFF_PORTAL_API_CRYPTO_ALLOWED_ALGORITHMS: '{{ .Values.signingKey.verifyAlgorithms }}'
+    STAFF_PORTAL_API_PARTNER_MGMT_API_URL: '{{ tpl .Values.global.partnerMgmtApiUrl $ }}'
+
   envVarsFrom:
     STAFF_PORTAL_API_DB_PASSWORD:
       secretKeyRef:
         name: '{{ tpl .Values.global.pbmsBgTaskDBSecret $ }}'
         key:  '{{ tpl .Values.global.pbmsBgTaskDBUserPasswordKey $ }}'
+    STAFF_PORTAL_API_CRYPTO_SIGNING_KEY_PASSWORD:
+      secretKeyRef:
+        name: '{{ .Values.signingKey.secretName }}'
+        key: '{{ .Values.signingKey.passwordSecretKey }}'
 
   resources: {}
 
@@ -626,8 +678,6 @@ benePortalApi:
   nameOverride: bene-portal-api
   hostname: 'bene-{{ tpl .Values.global.g2pPbmsBgTaskHostname $ }}'
 
-  keymanagerInstallationName: '{{ tpl .Values.global.keymanagerInstallationName $ }}'
-
   podLabels: {}
   commonLabels: {}
   commonAnnotations: {}
@@ -674,9 +724,7 @@ benePortalApi:
     runAsNonRoot: true
 
   envVars:
-    COMMON_AUTH_DEFAULT_ISSUERS: '["https://esignet.{{ .Values.global.namespace | default .Release.Namespace }}.openg2p.org"]'
-    COMMON_AUTH_DEFAULT_JWKS_URLS: >-
-      ["https://esignet.{{ .Values.global.namespace | default .Release.Namespace }}.openg2p.org/v1/esignet/oauth/.well-known/jwks.json"]
+    PBMS_BENE_PORTAL_API_AUTH_PROVIDER_API_URL: '{{ .Values.global.iamServiceUrl }}'
     PBMS_BENE_PORTAL_API_OPENAPI_ROOT_PATH: "/"
 
     # PBMS Database

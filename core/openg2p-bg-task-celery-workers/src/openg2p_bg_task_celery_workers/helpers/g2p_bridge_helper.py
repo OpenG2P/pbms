@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 
 import requests
 from openg2p_bg_task_models.schemas import Disbursement
+from openg2p_fastapi_common.crypto import CryptoFactory
 from openg2p_fastapi_common.schemas import G2PRequestHeader
-from openg2p_fastapi_common.utils.crypto import KeymanagerCryptoHelper
 from openg2p_g2p_bridge_models.schemas import (
     DisbursementEnvelopeRequest,
     DisbursementEnvelopeRequestBody,
@@ -21,14 +21,14 @@ class G2PBridgeDisbursementHelper:
     def __init__(self, config, logger):
         self._config = config
         self._logger = logger
-        self.keymanager_crypto_helper = KeymanagerCryptoHelper()
+        self._crypto_helper = CryptoFactory.get()
 
     def create_disbursement_envelopes(self, disbursement_envelope_request_message):
         """
         Sends a request to the bridge to create a disbursement envelope.
         """
         disbursement_envelope_request_header = G2PRequestHeader(
-            sender_app_mnemonic=self._config.keymanager_sign_app_id,
+            sender_app_mnemonic=self._config.partner_id,
             sender_app_url="",
             request_id=uuid.uuid4().hex,
             request_timestamp=datetime.now(timezone.utc).isoformat(),
@@ -53,16 +53,16 @@ class G2PBridgeDisbursementHelper:
         )
         self._logger.debug(f"Envelope Creation URL: {envelope_creation_url}")
 
-        jwt_token = asyncio.run(
-            self.keymanager_crypto_helper.create_jwt_token(
-                payload=disbursement_envelope_request_json,
-                include_payload=False,
-                include_certificate=False,
-                include_cert_hash=False,
-                km_app_id=self._config.keymanager_sign_app_id,
-                km_ref_id=self._config.keymanager_sign_ref_id,
+        try:
+            jwt_token = asyncio.run(
+                self._crypto_helper.create_jwt_token(
+                    payload=disbursement_envelope_request_json,
+                    include_payload=False,
+                )
             )
-        )
+        except Exception as exc:
+            self._logger.error("Could not sign disbursement envelope request: %s", exc)
+            return None, str(exc)
 
         headers = {
             "Accept": "application/json",
@@ -120,7 +120,7 @@ class G2PBridgeDisbursementHelper:
             disbursement_payloads.append(disbursement_payload)
 
         disbursement_header = G2PRequestHeader(
-            sender_app_mnemonic=self._config.keymanager_sign_app_id,
+            sender_app_mnemonic=self._config.partner_id,
             sender_app_url="",
             request_id="string",
             request_timestamp=datetime.now(timezone.utc).isoformat(),
@@ -142,16 +142,16 @@ class G2PBridgeDisbursementHelper:
         disbursement_url = self._config.g2p_bridge_base_url + "/create_disbursements"
         self._logger.debug(f"Disbursement URL: {disbursement_url}")
 
-        jwt_token = asyncio.run(
-            self.keymanager_crypto_helper.create_jwt_token(
-                payload=disbursement_request_json,
-                include_payload=False,
-                include_certificate=False,
-                include_cert_hash=False,
-                km_app_id=self._config.keymanager_sign_app_id,
-                km_ref_id=self._config.keymanager_sign_ref_id,
+        try:
+            jwt_token = asyncio.run(
+                self._crypto_helper.create_jwt_token(
+                    payload=disbursement_request_json,
+                    include_payload=False,
+                )
             )
-        )
+        except Exception as exc:
+            self._logger.error("Could not sign disbursement request: %s", exc)
+            return None, str(exc)
 
         headers = {
             "Accept": "application/json",

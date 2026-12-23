@@ -7,7 +7,10 @@ exclude: |
   # Repos using Sphinx to generate docs don't need prettying
   ^docs/_templates/.*\.html$|
   # You don't usually want a bot to modify your legal texts
-  (LICENSE.*|COPYING.*)
+  (LICENSE.*|COPYING.*)|
+  # This config is for core only. pre-commit run -a from core/ still sees the
+  # whole repo, and ruff --fix would otherwise strip Odoo model imports.
+  ^(?!core/)
 default_language_version:
   python: python3
 repos:
@@ -31,7 +34,7 @@ repos:
     - id: mixed-line-ending
       args: ["--fix=lf"]
   - repo: https://github.com/asottile/pyupgrade
-    rev: v3.11.0
+    rev: v3.21.2
     hooks:
       - id: pyupgrade
         args:

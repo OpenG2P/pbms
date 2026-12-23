@@ -3,7 +3,7 @@
 # pbms-connectors installs registry-adapters on top of this image.
 FROM python:3.12.11-alpine3.22
 
-ARG FASTAPI_COMMON_REF=develop
+ARG FASTAPI_COMMON_REF=1.4.0
 ARG G2P_BRIDGE_REF=develop
 
 RUN apk add --no-cache --virtual .build-deps gcc libc-dev linux-headers make \
@@ -15,8 +15,6 @@ RUN pip install --upgrade pip setuptools && \
     pip install --no-cache-dir jinja2 && \
     pip install --no-cache-dir \
         "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-common" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth" \
-        "git+https://github.com/openg2p/openg2p-fastapi-common@${FASTAPI_COMMON_REF}#subdirectory=openg2p-fastapi-auth-models" \
         "git+https://github.com/openg2p/g2p-bridge@${G2P_BRIDGE_REF}#subdirectory=core/models"
 
 COPY core/openg2p-pbms-models /src/openg2p-pbms-models
